@@ -11,7 +11,7 @@ name: CI
 
 on:
   push:
-    branches: [main]
+    branches: [main, baseline/upstream]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
@@ -22,7 +22,7 @@ permissions:
 env:
   # A cache-to line for a target: format(env.CACHE_TO, target, mode). Only main writes the cache:
   # PRs and tags can read main's, while a PR's or a tag's own cache would only push main's out
-  CACHE_TO: ${{ github.ref == 'refs/heads/main' && '{0}.cache-to=type=gha,mode={1},ignore-error=true,scope={0}' || '' }}
+  CACHE_TO: ${{ (github.ref == 'refs/heads/main' || github.ref == 'refs/heads/baseline/upstream') && '{0}.cache-to=type=gha,mode={1},ignore-error=true,scope={0}' || '' }}
   # bake-action's defaults: provenance files in the local outputs, a record artifact per bake
   BUILDX_NO_DEFAULT_ATTESTATIONS: 1
   DOCKER_BUILD_SUMMARY: false
@@ -61,7 +61,7 @@ jobs:
       - uses: actions/checkout@v4
         with:
           submodules: recursive
-          token: ${{ secrets.SUBMODULES_TOKEN }}
+          token: ${{ secrets.SUBMODULES_TOKEN || github.token }}
       - uses: docker/setup-buildx-action@v3
       # Nothing to build when core's CI already published this core
       - name: Prebuilt core
