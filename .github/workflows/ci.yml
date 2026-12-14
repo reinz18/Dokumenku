@@ -3,7 +3,7 @@
 name: CI
 on:
   push:
-    branches: [main, baseline/upstream, feature/offline-cleanup]
+    branches: [main, baseline/upstream, feature/offline-cleanup, feature/material-you-refresh]
     tags: ['v*']
   pull_request:
   workflow_dispatch:
