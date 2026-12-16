@@ -25,7 +25,10 @@ try:
     if not key:
         raise ValueError('empty keystore')
     (directory / 'key.p12').write_bytes(key)
+    # apksigner consumes one password line per password source. Separate files
+    # prevent EOF when the store and private key share the same password.
     (directory / 'password').write_text(password + '\n', encoding='utf-8')
+    (directory / 'key-password').write_text(password + '\n', encoding='utf-8')
 except (KeyError, ValueError, TypeError, OSError):
     print('::error::Invalid DokumenKu signing bundle. Use the original private backup.', file=sys.stderr)
     sys.exit(1)
@@ -56,7 +59,7 @@ x86=(build/out/*x86_64*.apk)
 for apk in "${arm[@]}" "${x86[@]}"; do
   # apksigner replaces the temporary Gradle debug signature with the permanent one.
   "$apksigner" sign --ks "$temp/key.p12" --ks-type PKCS12 --ks-key-alias dokumenku \
-    --ks-pass "file:$temp/password" --key-pass "file:$temp/password" \
+    --ks-pass "file:$temp/password" --key-pass "file:$temp/key-password" \
     --v4-signing-enabled false --out "$temp/signed.apk" "$apk"
   verification=$("$apksigner" verify --verbose --print-certs "$temp/signed.apk")
   actual=$(printf '%s\n' "$verification" | awk -F ': ' '/^Signer #[0-9]+ certificate SHA-256 digest:/ {print tolower($2)}')
