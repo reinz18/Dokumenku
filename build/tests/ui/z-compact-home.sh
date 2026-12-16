@@ -10,6 +10,12 @@ compact_wait() {
     return 1
 }
 
+# Verify that the navigation selection follows the destination after transition.
+compact_selected() {
+    screen | grep -F "content-desc=\"$1\"" | grep -q 'selected="true"' ||
+        fail "Compact navigation did not select: $1"
+}
+
 # Match the actual on-screen capitalization (onboarding uses capitalize()).
 # Only tap an identified onboarding control; do not bypass the Home assertions.
 compact_dismiss_onboarding() {
@@ -44,10 +50,12 @@ if compact_wait 'Buat dokumen'; then
     expect 'PowerPoint'
     expect 'Jelajahi perangkat'
     expect 'content-desc="Home"'
+    compact_selected 'Home'
     tap_desc "Recent"
     if compact_wait 'Dokumen yang terakhir Anda buka.'; then
         shot "compact-recent"
         expect 'content-desc="Recent"'
+        compact_selected 'Recent'
         tap_desc "Setting"
         if compact_wait 'Sesuaikan pengalaman Anda.'; then
             shot "compact-setting"
@@ -55,8 +63,9 @@ if compact_wait 'Buat dokumen'; then
             expect 'Warna dinamis'
             expect 'Bahasa'
             expect 'content-desc="Setting"'
+            compact_selected 'Setting'
             tap_desc "Home"
-            compact_wait 'Buat dokumen'
+            if compact_wait 'Buat dokumen'; then compact_selected 'Home'; fi
         fi
     fi
 fi
