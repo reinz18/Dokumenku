@@ -36,6 +36,12 @@ unset DOKUMENKU_SIGNING_BUNDLE
 keytool -exportcert -storetype PKCS12 -keystore "$temp/key.p12" \
   -storepass:file "$temp/password" -alias dokumenku > "$temp/cert.der"
 expected=$(sha256sum "$temp/cert.der" | cut -d' ' -f1)
+# Pin the public certificate identity to prevent accidental key rotation.
+# The SHA-256 digest is public; no key or password belongs in source control.
+if [[ "$expected" != "00aafc486285a2fdd3f938d99f17875aaad18ddb30e6432daf05cd53a9a094e4" ]]; then
+  echo '::error::Signing certificate does not match the original DokumenKu permanent key. Restore the original signing bundle.' >&2
+  exit 1
+fi
 echo "DokumenKu signing certificate SHA-256: $expected"
 if [[ "$mode" == --check ]]; then exit 0; fi
 
